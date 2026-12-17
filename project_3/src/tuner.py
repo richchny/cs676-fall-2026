@@ -79,9 +79,11 @@ def retrieve(shot, n_results=4):
     """Return the n most relevant knowledge base sections for this shot."""
     client = chromadb.PersistentClient(path=str(DB_PATH))
     collection = client.get_collection(COLLECTION_NAME)
+    days = compute_facts(shot)["days_off_roast"]
+    age = f" Beans are {days} days off roast." if days is not None else ""
     query = (
         f"{shot['taste']} espresso shot, {shot['time_s']} seconds to reach 2:1, "
-        f"shot {shot['shot_count']} of the session. {shot.get('notes', '')}"
+        f"shot {shot['shot_count']} of the session.{age} {shot.get('notes', '')}"
     )
     result = collection.query(query_texts=[query], n_results=n_results)
     return [
@@ -156,11 +158,13 @@ RECOMMEND_TOOL = {
 
 def format_shot(shot):
     roast_date = shot.get("roast_date")
+    brew_date = shot.get("brew_date") or date.today()   # lets the model judge bean age
     return (
         "<current_shot>\n"
         f"Coffee: {shot['coffee']}\n"
         f"Roast level: {shot.get('roast_level', 'unknown')}\n"
         f"Roast date: {roast_date.isoformat() if roast_date else 'unknown'}\n"
+        f"Brew date (today): {brew_date.isoformat()}\n"
         f"Dose: {shot['dose_g']} g in, {2 * shot['dose_g']} g out (2:1)\n"
         f"Time to reach 2:1: {shot['time_s']} s\n"
         f"Shot number in session: {shot['shot_count']}\n"

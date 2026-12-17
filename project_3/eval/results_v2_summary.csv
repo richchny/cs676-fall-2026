@@ -1,0 +1,4 @@
+condition,outputs,action correct %,action acceptable %,retrieval hit %,cites expected %,invalid action %,avg retries,consistency %
+A_plain,60,68.3,75.0,,,0.0,0.08,86.7
+B_rag,60,83.3,91.7,95.0,95.0,1.7,0.12,91.7
+C_rag_facts,60,81.7,96.7,95.0,95.0,0.0,0.02,98.3
