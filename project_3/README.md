@@ -216,7 +216,26 @@ I also ran a few sample shots through the command-line tuner, based on my previo
 - **The detailed pattern depends on the prompt and the benchmark.** The "trap case" advantage flipped between v1 and v2, and the trap category is confounded by the action prior. Claims should stay at the level of the points above.
 - **Retrieval is the main weakness.** Even with the v2 fix, about half of B and C outputs missed at least one expected section, and the failures matched the cases that went wrong.
 
-## 11. Limitations
+## 11. Reflection: what I learned and challenges
+
+**What I learned**
+
+- **Evaluating a system teaches more than building it.** Reading individual outputs revealed things the summary numbers hid, such as the model claiming a roast date was "in the future", which led directly to a fix.
+- **Retrieval mostly helped by steering the model away from taste-only advice and by making it more stable.** Calculated facts did not add a consistent benefit, which I did not expect, and a result like that is still worth reporting.
+- **A "plain LLM" baseline is not fixed.** Adding one line (the brew date) to the prompt changed plain Claude's behavior a lot, so comparisons are only meaningful for a specific prompt, model and benchmark.
+- **Benchmark design matters.** All my trap scenarios expected the same action, which made that category partly measure how often a model says "check". I only noticed this after the first results, and it is why I report accuracy by expected action.
+- **Building a RAG pipeline end to end** (indexing, retrieval, structured model output, an evaluation script) showed me how many small design choices, such as how the search query is written, affect the final answer.
+
+**Challenges**
+
+- **A prompt flaw affected the comparison.** The first version gave the roast date without a brew date, so conditions A and B could not judge bean age. I found it through error analysis, fixed it in v2, and report both versions.
+- **Getting structured output.** Asking the model for JSON text sometimes failed to parse, so I switched to tool-based output with a fixed schema and added retries for occasional invalid tool calls.
+- **Imperfect retrieval.** Even after the fix, all expected knowledge base sections were retrieved in only about half of the B and C outputs.
+- **Small benchmark, noisy results.** With 20 scenarios and one author writing the answer key, I could only make modest claims.
+- **Time.** I cut the Streamlit interface, reduced the scenarios from 25 to 20, and replaced the planned controlled cup trial with informal sample runs.
+- **Environment issues.** Running the tool in the wrong Python environment broke the embedding step until I activated the project's virtual environment.
+
+## 12. Limitations
 
 - Only 20 scenarios, all written by one person, with the answer key also written by that person. Results measure agreement with my judgment of good advice.
 - One model (`claude-haiku-5-5`), so results may differ with other models. The command-line tool lets you choose a model, but I did not evaluate others.
@@ -231,7 +250,7 @@ I also ran a few sample shots through the command-line tuner, based on my previo
 - The invented-claims review covers only 30 outputs, one judge, and some borderline calls, so it is indicative only.
 - The cup trial was not completed; the sample runs described above are anecdotal.
 
-## 12. Differences from the original proposal
+## 13. Differences from the original proposal
 
 - 20 scenarios instead of 25, and one knowledge base file (11 sections) instead of 15-20 notes.
 - A command-line interface instead of a Streamlit form.
@@ -240,7 +259,7 @@ I also ran a few sample shots through the command-line tuner, based on my previo
 - A second evaluation version (v2) was added after error analysis, along with retries for invalid tool output.
 - "No invented claims" was assessed on a sample of 30 outputs, judged by Claude applying a written rule, instead of being scored on every output by hand.
 
-## 13. Future work
+## 14. Future work
 
 - Run the planned controlled cup trial with a hidden random condition and before/after ratings (the `--trial` mode is ready).
 - Improve retrieval (query design, more results, or a different embedding model) and measure full recall.
