@@ -164,7 +164,7 @@ def format_shot(shot):
         f"Coffee: {shot['coffee']}\n"
         f"Roast level: {shot.get('roast_level', 'unknown')}\n"
         f"Roast date: {roast_date.isoformat() if roast_date else 'unknown'}\n"
-        f"Brew date (today): {brew_date.isoformat()}\n"
+        f"{shot.get('brew_label', 'Brew date (today)')}: {brew_date.isoformat()}\n"
         f"Dose: {shot['dose_g']} g in, {2 * shot['dose_g']} g out (2:1)\n"
         f"Time to reach 2:1: {shot['time_s']} s\n"
         f"Shot number in session: {shot['shot_count']}\n"

@@ -2,4 +2,3 @@ anthropic
 chromadb
 pandas
 python-dotenv
-streamlit

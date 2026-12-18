@@ -34,7 +34,7 @@ ACTION_TEXT = {
 
 TRIAL_FIELDS = [
     "trial_id", "timestamp", "condition", "model",
-    "coffee", "roast_level", "roast_date", "dose_g", "time_s", "shot_count",
+    "coffee", "roast_level", "roast_date", "brew_date", "dose_g", "time_s", "shot_count",
     "taste", "score_before", "notes",
     "action", "diagnosis", "reasoning", "sources",
     # fill these in by hand after the next shot:
@@ -102,7 +102,7 @@ def ask_date(prompt, default=None):
             print("  Please use the format YYYY-MM-DD, for example 2026-11-26.")
             continue
         if parsed > date.today():
-            print("  Roast date cannot be in the future.")
+            print("  That date is in the future.")
             continue
         return parsed
 
@@ -110,14 +110,26 @@ def ask_date(prompt, default=None):
 def collect_shot(shot_count, previous, trial):
     """Ask for the shot details. Coffee, roast and dose default to the previous shot."""
     prev = previous or {}
-    print(f"\n--- Shot {shot_count} ---")
+    print("\n--- Enter the shot details ---")
     shot = {
-        "coffee": ask_text("Coffee", prev.get("coffee")),
+        "coffee": ask_text("Coffee name", prev.get("coffee")),
         "roast_level": ask_choice("Roast level", ROAST_LEVELS, prev.get("roast_level")),
         "roast_date": ask_date("Roast date", prev.get("roast_date")),
-        "dose_g": ask_number("Dose in grams", 10, 25, prev.get("dose_g", 17)),
-        "shot_count": shot_count,
     }
+    # Brew date drives "days off roast". Default is today; change it to enter an earlier shot.
+    today = date.today()
+    while True:
+        brew = ask_date("Brew date", prev.get("brew_date", today))
+        if shot["roast_date"] and brew < shot["roast_date"]:
+            print("  Brew date cannot be before the roast date.")
+            continue
+        break
+    shot["brew_date"] = brew
+    if brew != today:
+        shot["brew_label"] = "Brew date"          # do not label a past date as "today"
+    shot["dose_g"] = ask_number("Dose in grams", 10, 25, prev.get("dose_g", 17))
+    shot["shot_count"] = ask_number("Shot number in this session (1 = first shot after the machine was turned on)",
+                                    1, 30, shot_count, integer=True)
     dose = shot["dose_g"]
     print(f"  Stop the shot at {2 * dose} g out (2:1) and note the time.")
     shot["time_s"] = ask_number("Time to reach 2:1, in seconds", 5, 90)
@@ -157,6 +169,7 @@ def log_trial(shot, result):
         "coffee": shot["coffee"],
         "roast_level": shot["roast_level"],
         "roast_date": shot["roast_date"].isoformat() if shot["roast_date"] else "",
+        "brew_date": shot["brew_date"].isoformat(),
         "dose_g": shot["dose_g"],
         "time_s": shot["time_s"],
         "shot_count": shot["shot_count"],
@@ -205,7 +218,7 @@ def main(argv=None):
             again = input("\nPull another shot with the same coffee? (y/n) [y]: ").strip().lower()
             if again.startswith("n"):
                 break
-            previous, shot_count = shot, shot_count + 1
+            previous, shot_count = shot, shot["shot_count"] + 1
     except (KeyboardInterrupt, EOFError):
         print("\nBye.")
 
